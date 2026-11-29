@@ -14,7 +14,11 @@ Choose the folder for the data you already have and the result you want. Each fo
 
 1. Clone this repository with `git clone https://github.com/suncheolkwon/GraspDataset_PythonCode_Workflows.git`, or download the workflow ZIP from Zenodo. Download the data ZIPs for your chosen workflow from Zenodo. For **01** get both `Manus_data_GRASP.zip` and `Motive_data_GRASP.zip`. For **02** get `Registration_data_GRASP.zip`. For **03**, **04** or **05**, get `Registration_data_GRASP_filtered.zip`. [Dataset and files on Zenodo](https://doi.org/10.5281/zenodo.24498489)
 2. Extract the ZIPs. The examples assume you put the extracted folders in `$HOME/GRASP`. Keep the numbered grasp folders and the filenames inside each data tier. A filtered recording includes both a motion CSV and its sibling `.rowmap.csv`.
-3. Open a terminal in the chosen code folder. For example, after cloning, run `cd GraspDataset_PythonCode_Workflows/05_skeleton_viewer` from the parent of the clone. Use Python 3.12. Run the setup below once in that folder. SMPL-X additionally needs your licensed neutral model and a suitable PyTorch build. See its setup notes before installing.
+3. Open a terminal in the chosen code folder. For the viewer, run `cd GraspDataset_PythonCode_Workflows/05_skeleton_viewer` from the parent of a Git clone, or `cd "$HOME/GRASP/GRASP_Python_Workflows/05_skeleton_viewer"` if you extracted the code ZIP under `$HOME/GRASP`. Use Python 3.12. Follow the installation instructions in the chosen folder. For workflows **01** and **03**, the SMPL-X instructions explain how to select a PyTorch build before installing the remaining dependencies.
+
+On Ubuntu 24.04, if creating the environment fails because `ensurepip` is unavailable, install `python3.12-venv` with `sudo apt install python3.12-venv` and retry. If you already use uv, replace the environment creation command with `uv venv --seed --python 3.12 .venv` and continue with activation.
+
+For the skeleton viewer, run these commands in `05_skeleton_viewer`.
 
 ```bash
 python3 -m venv .venv

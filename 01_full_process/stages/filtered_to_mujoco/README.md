@@ -6,6 +6,8 @@ This program fits a seated humanoid to the selected filtered recording and write
 
 Extract the published `Registration_data_GRASP_filtered.zip` or use the output of the filtering program. Keep the numbered grasp folders and each CSV's companion `.rowmap.csv` together. The commands below work from the directory containing this README, using a Python 3.12 environment. The example assumes the input ZIP was extracted under `$HOME/GRASP`.
 
+On Ubuntu 24.04, if creating the environment fails because `ensurepip` is unavailable, install `python3.12-venv` with `sudo apt install python3.12-venv` and retry. If you already use uv, replace the environment creation command with `uv venv --seed --python 3.12 .venv` and continue with activation.
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -28,7 +30,7 @@ The program solves all native 200 Hz samples. The MP4 shows every fourth sample 
 
 For each original frame, forward kinematics independently recalculates all ten fingertip distances, the palm normal and the deepest active robot self-collision. The program prints a summary. The optional NPZ includes the absolute fingertip-distance errors in mm, the palm-normal angle in degrees and the deepest overlap in mm. The ten pairs follow the order of all combinations of thumb, index, middle, ring and little finger.
 
-Release checks covered four right-hand trials (`Small_Diameter_R_1`, `Tripod_R_1`, `Extension_Type_R_1` and `Palmar_R_1`) and one left-hand trial (`Large_Diameter_L_1`). Each movie was decoded in full. On `Tripod_R_1` the program reproduced the reference robot coordinates exactly across all 1,328 source frames. On the left-hand trial, the fitted left fingers moved, the right fingers remained at neutral and the mean absolute error across all ten fingertip distances and frames was 1.70 mm. These checks cover the five listed trials.
+Release checks covered four right-hand trials (`Small_Diameter_R_1`, `Tripod_R_1`, `Extension_Type_R_1` and `Palmar_R_1`) and one left-hand trial (`Large_Diameter_L_1`). Each movie was decoded in full. The internal release check compared `Tripod_R_1` with the original robot trajectory and found identical coordinates over 1,328 source frames. The public sample archive provides the rendered video. To inspect the coordinates from your own run, use `--trajectory`. On the left-hand trial, the fitted left fingers moved, the right fingers remained at neutral and the mean absolute error across all ten fingertip distances and frames was 1.70 mm. These checks cover the five listed trials.
 
 ## Motion model
 

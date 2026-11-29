@@ -1,6 +1,7 @@
-The MIT License below applies to the source code in this repository (the files
-under code/). The dataset files under data/ are licensed separately under the
-Creative Commons Attribution 4.0 International licence (CC BY 4.0).
+The MIT License below applies to the GRASP workflow source code. Third-party
+components and assets retain their accompanying license notices. The GRASP
+motion data, trial inventories and marker-gap annotations are available on
+Zenodo under CC BY 4.0 (https://doi.org/10.5281/zenodo.24498489).
 
 MIT License
 

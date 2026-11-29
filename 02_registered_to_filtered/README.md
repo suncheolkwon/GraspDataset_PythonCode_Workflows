@@ -4,7 +4,7 @@ Run `registered_to_filtered.py` once to convert registered hand and body kinemat
 
 ## Setup
 
-Download `Registration_data_GRASP.zip` from the dataset record and extract it into `$HOME/GRASP`. Your input directory is `$HOME/GRASP/Registration_data_GRASP`. For a fresh installation, open a terminal in the `02_registered_to_filtered` code folder and run:
+Download `Registration_data_GRASP.zip` from the dataset record and extract it into `$HOME/GRASP`. Your input directory is `$HOME/GRASP/Registration_data_GRASP`. Open a terminal in `02_registered_to_filtered` and create a Python 3.12 environment:
 
 ```bash
 python3 -m venv .venv
@@ -12,7 +12,7 @@ source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
 
-Use Python 3.12 for the tested numerical environment.
+On Ubuntu 24.04, if creating the environment fails because `ensurepip` is unavailable, install `python3.12-venv` with `sudo apt install python3.12-venv` and retry. If you already use uv, replace the environment creation command with `uv venv --seed --python 3.12 .venv` and continue with activation.
 
 ## Run the filter
 
@@ -49,7 +49,7 @@ python3 registered_to_filtered.py --input-dir "$HOME/GRASP/Registration_data_GRA
 
 This mode recomputes the motion from registered samples, then compares every output cell and every source-row map. Frame labels, time labels and correspondence maps must match exactly. Tolerances are 10⁻⁸ mm per position component and 10⁻⁹ per signed quaternion component. The final JSON reports the number of trials checked and the observed maxima.
 
-With Python 3.12.11 and the pinned libraries, all 1,320 released registered inputs reproduced 1,874,713 filtered rows. Every position and signed quaternion component agreed exactly after reading the published CSVs at round-trip precision. Every source-row map also agreed exactly. In eight representative recordings, including all four exceptional start rows, all 16 written CSV and map files matched the published SHA-256 checksums.
+An independent run with Python 3.12.3, NumPy 2.1.2 and pandas 2.3.2 regenerated all 1,874,713 filtered rows from the 1,320 registered CSVs in the Zenodo release. In verification mode, the maximum differences were zero for positions and signed quaternion components, and all source-row maps matched. In a separate run with `--output-dir`, all 1,320 motion CSVs and all 1,320 row maps matched the SHA-256 checksums in `FILTERED_TRIALS.csv`.
 
 ## What the filter does
 

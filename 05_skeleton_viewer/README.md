@@ -6,6 +6,8 @@ Open a filtered GRASP recording and play its measured 3D joint positions in a de
 
 Use a graphical desktop and a Python 3 environment (3.10 or newer). Open a terminal in the directory containing this README. Install the dependencies once and start the viewer.
 
+On Ubuntu 24.04, if creating the environment fails because `ensurepip` is unavailable, install `python3.12-venv` with `sudo apt install python3.12-venv` and retry. If you already use uv, replace the environment creation command with `uv venv --seed --python 3.12 .venv` and continue with activation.
+
 ```text
 python3 -m venv .venv
 source .venv/bin/activate
@@ -34,4 +36,4 @@ The drawing connects Motive skeleton segments and the 25 MANUS nodes of the meas
 
 ## Dependencies and attribution
 
-GUI and numeric reading use PyQt6 and NumPy. Each dependency is distributed under its own terms; this package contains the GRASP viewer source. Based on the dataset conventions and the student's `Visualize_Registration.py`. See `LICENSE` for the source notice and dataset license.
+GUI and numeric reading use PyQt6 and NumPy. On Ubuntu 24.04 with Python 3.12, the viewer launched with both the Zenodo environment (PyQt6 and Qt 6.6.1) and a standalone environment using PyQt6 6.12.1. Each dependency is distributed under its own terms; this package contains the GRASP viewer source. Based on the dataset conventions and the student's `Visualize_Registration.py`. See `LICENSE` for the source notice and dataset license.
