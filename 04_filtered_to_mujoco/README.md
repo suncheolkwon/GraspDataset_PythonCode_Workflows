@@ -6,6 +6,8 @@ This program fits a seated humanoid to the selected filtered recording and write
 
 Extract the published `Registration_data_GRASP_filtered.zip` or use the output of the filtering program. Keep the numbered grasp folders and each CSV's companion `.rowmap.csv` together. The commands below work from the directory containing this README, using a Python 3.12 environment. The example assumes the input ZIP was extracted under `$HOME/GRASP`.
 
+On Ubuntu 24.04, if creating the environment fails because `ensurepip` is unavailable, install `python3.12-venv` with `sudo apt install python3.12-venv` and retry. If you already use uv, replace the environment creation command with `uv venv --seed --python 3.12 .venv` and continue with activation.
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -28,7 +30,13 @@ The program solves all native 200 Hz samples. The MP4 shows every fourth sample 
 
 For each original frame, forward kinematics independently recalculates all ten fingertip distances, the palm normal and the deepest active robot self-collision. The program prints a summary. The optional NPZ includes the absolute fingertip-distance errors in mm, the palm-normal angle in degrees and the deepest overlap in mm. The ten pairs follow the order of all combinations of thumb, index, middle, ring and little finger.
 
-Release checks covered four right-hand trials (`Small_Diameter_R_1`, `Tripod_R_1`, `Extension_Type_R_1` and `Palmar_R_1`) and one left-hand trial (`Large_Diameter_L_1`). Each movie was decoded in full. On `Tripod_R_1` the program reproduced the reference robot coordinates exactly across all 1,328 source frames. On the left-hand trial, the fitted left fingers moved, the right fingers remained at neutral and the mean absolute error across all ten fingertip distances and frames was 1.70 mm. These checks cover the five listed trials.
+Release checks covered four right-hand trials (`Small_Diameter_R_1`, `Tripod_R_1`, `Extension_Type_R_1` and `Palmar_R_1`) and one left-hand trial (`Large_Diameter_L_1`). Each movie was decoded in full. On the left-hand trial, the fitted left fingers moved, the right fingers remained at neutral and the mean absolute error across all ten fingertip distances and frames was 1.70 mm. These checks cover the five listed trials.
+
+For the published filtered `Tripod_R_1`, the original trajectory and an independent replay gave the same SHA-256 for `qpos` alone. The commands below print the expected shape `(1328, 76)` and digest `68c4b97a0630c10e91bfbdce8fa6cc3f7de0a71793c2b195a67445353c2a29bf` when the little-endian float64 values match exactly in C row order. A change of one floating-point bit changes the digest.
+```bash
+python3 filtered_to_mujoco.py --input-dir "$HOME/GRASP/Registration_data_GRASP_filtered" --trial Tripod_R_1 --output-dir "$HOME/GRASP/qpos_check" --trajectory "$HOME/GRASP/qpos_check/Tripod_R_1.npz"
+python3 -c 'import hashlib, sys, numpy as np; q = np.load(sys.argv[1])["qpos"]; print(q.shape, hashlib.sha256(np.ascontiguousarray(q, dtype="<f8").tobytes()).hexdigest())' "$HOME/GRASP/qpos_check/Tripod_R_1.npz"
+```
 
 ## Motion model
 

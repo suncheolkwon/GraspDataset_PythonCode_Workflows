@@ -1,6 +1,9 @@
-"""Build GRASP motion data or model videos directly from a pair of raw folders."""
+"""Build GRASP motion data or model videos, or verify registration against the release."""
 
 import argparse
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -20,15 +23,29 @@ def parse_args():
                    help="Parent containing the extracted Manus_data_GRASP and Motive_data_GRASP.")
     p.add_argument("--manus-dir", type=Path, help="Direct MANUS folder when using separate input paths.")
     p.add_argument("--motive-dir", type=Path, help="Direct Motive folder when using separate input paths.")
-    p.add_argument("--output-dir", type=Path, required=True, help="Where to create the selected products.")
+    mode = p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--output-dir", type=Path, help="Where to create the selected products.")
+    mode.add_argument("--verify-registered", type=Path, metavar="REFERENCE_DIR",
+                      help="Recompute registration in memory and compare with the extracted registered tier.")
+    p.add_argument("--workers", type=int, help="Parallel verification processes (default: 1).")
     p.add_argument("--target", choices=("all", "registered", "filtered", "smplx", "mujoco"),
-                   default="all", help="Default: all four products. A single target only saves that product.")
+                   help="Default: all four products. A single target only saves that product.")
     p.add_argument("--trial", action="append", metavar="TRIAL",
-                   help="Exact trial ID (repeatable). By default process every available raw pair.")
+                   help="Exact trial ID (repeatable). Default: build all available pairs or verify all 1,320.")
     p.add_argument("--model", type=Path, help="Neutral SMPL-X NPZ, required for smplx or all.")
-    p.add_argument("--device", choices=("cuda", "cpu"), default="cuda", help="SMPL-X fitting device.")
+    p.add_argument("--device", choices=("cuda", "cpu"), help="SMPL-X fitting device (default: cuda).")
     p.add_argument("--save-motion", action="store_true", help="Also save the native model motion beside each MP4.")
-    return p.parse_args()
+    args = p.parse_args()
+    if args.verify_registered:
+        if args.target or args.model or args.device or args.save_motion:
+            p.error("--target, --model, --device and --save-motion apply only when building outputs.")
+        if args.workers is not None and args.workers < 1:
+            p.error("--workers must be positive.")
+    elif args.workers is not None:
+        p.error("--workers applies only to --verify-registered.")
+    args.target = args.target or "all"
+    args.device = args.device or "cuda"
+    return args
 
 
 def render(model, stage, trial, args):
@@ -43,16 +60,61 @@ def render(model, stage, trial, args):
     subprocess.run(command, check=True)
 
 
-def process(trial, manus, motive, stage, args):
+def register(trial, manus, motive):
     from registration import build_table
-    from grasp_filter.trials import convert
 
     source = raw_path(trial)
-    registered = stage / "registered" / trial.relative
-    registered.parent.mkdir(parents=True, exist_ok=True)
     table = build_table(motive / source, manus / source, trial.side)
     if len(table) != trial.rows:
         raise ValueError(f"{trial.name}: expected {trial.rows} registered frames, obtained {len(table)}.")
+    return table
+
+
+def compare_trial(trial, manus, motive, reference):
+    from registration import compare_table
+
+    try:
+        table = register(trial, manus, motive)
+        return trial.name, len(table), compare_table(table, reference / trial.relative), None
+    except (OSError, ValueError) as exc:
+        return trial.name, 0, None, str(exc)
+
+
+def verification_summary(results):
+    verified = failed = rows = 0
+    position_max = rotation_max = 0.0
+    for name, count, errors, failure in results:
+        if failure is not None:
+            failed += 1
+            print(f"{name}: {failure}", file=sys.stderr)
+            continue
+        verified += 1
+        rows += count
+        position_max = max(position_max, errors["position_max_mm"])
+        rotation_max = max(rotation_max, errors["quaternion_max_abs"])
+    print(json.dumps({"verified": verified, "failed": failed, "verified_rows": rows,
+                      "position_component_max_mm": position_max if verified else None,
+                      "quaternion_component_max_abs": rotation_max if verified else None}))
+    return int(failed != 0)
+
+
+def verify(trials, manus, motive, reference, workers):
+    for trial in trials:
+        if not (reference / trial.relative).is_file():
+            raise ValueError(f"Missing registered reference: {reference / trial.relative}")
+    compare = partial(compare_trial, manus=manus, motive=motive, reference=reference)
+    if workers == 1:
+        return verification_summary(map(compare, trials))
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        return verification_summary(pool.map(compare, trials))
+
+
+def process(trial, manus, motive, stage, args):
+    from grasp_filter.trials import convert
+
+    table = register(trial, manus, motive)
+    registered = stage / "registered" / trial.relative
+    registered.parent.mkdir(parents=True, exist_ok=True)
     table.to_csv(registered, index=False)
     if args.target == "registered":
         return
@@ -70,6 +132,17 @@ def process(trial, manus, motive, stage, args):
 def main():
     args = parse_args()
     manus, motive = raw_directories(args)
+    sys.path.insert(0, str(STAGES / "raw_to_registered"))
+    sys.path.insert(0, str(STAGES / "registered_to_filtered"))
+    from grasp_filter.trials import catalog
+
+    records = catalog()
+    trials = select_trials(records, args.trial, manus, motive)
+    if args.verify_registered:
+        if not args.trial and len(trials) != len(records):
+            raise ValueError(f"Found {len(trials)} of {len(records)} raw pairs. "
+                             "Verify a subset by selecting its trial IDs with --trial.")
+        return verify(trials, manus, motive, args.verify_registered, args.workers or 1)
     output = args.output_dir.resolve()
     protected = {manus, motive}
     for parent in {manus.parent, motive.parent}:
@@ -80,11 +153,6 @@ def main():
         raise ValueError("For this target, supply --model with the path to your SMPLX_NEUTRAL.npz.")
     if args.save_motion and args.target in ("registered", "filtered"):
         raise ValueError("--save-motion applies to model videos.")
-    sys.path.insert(0, str(STAGES / "raw_to_registered"))
-    sys.path.insert(0, str(STAGES / "registered_to_filtered"))
-    from grasp_filter.trials import catalog
-
-    trials = select_trials(catalog(), args.trial, manus, motive)
     for trial in trials:
         for _, relative in products(trial, args.target, args.save_motion):
             check_destination(output, relative)
@@ -102,7 +170,7 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except subprocess.CalledProcessError as exc:
         sys.exit(exc.returncode)
     except (ImportError, OSError, ValueError) as exc:

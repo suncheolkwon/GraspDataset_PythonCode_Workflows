@@ -135,7 +135,9 @@ def build_table(motive_path: Path, manus_path: Path, hand: str) -> pd.DataFrame:
 def compare_table(table: pd.DataFrame, reference_path: Path) -> dict:
     """Compare all cells, preserving quaternion signs and the Motive time axis."""
     reference = pd.read_csv(reference_path, float_precision="round_trip", encoding="utf-8-sig")
-    if not table.columns.equals(reference.columns) or table.shape != reference.shape:
+    # An extra leading field in CSV data rows can become an implicit pandas index.
+    if (not isinstance(reference.index, pd.RangeIndex) or
+            not table.columns.equals(reference.columns) or table.shape != reference.shape):
         raise ValueError(f"Different registered schema or row count: {reference_path}")
     actual = table.to_numpy(dtype=np.float64)
     expected = reference.to_numpy(dtype=np.float64)

@@ -4,15 +4,28 @@ Fit one filtered GRASP trial to the neutral SMPL-X body and write a 1920 × 1080
 
 ## Setup
 
-Use Python 3.12 in an isolated environment. The reference SciPy version was 1.16.1. Open a terminal in the code folder containing this README. Create and activate a virtual environment, then run the install command:
+Use Python 3.12 and run these commands in the directory containing this README.
+
+On Ubuntu 24.04, if creating the environment fails because `ensurepip` is unavailable, install `python3.12-venv` with `sudo apt install python3.12-venv` and retry. If you already use uv, replace the environment creation command with `uv venv --seed --python 3.12 .venv` and continue with activation.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
+```
+
+Install PyTorch before the remaining packages. For Linux x86-64 with an NVIDIA driver compatible with CUDA 12.8, the reference build is:
+
+```bash
+python3 -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cu128
+```
+
+For CPU fitting on Linux x86-64, use `python3 -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu` instead and pass `--device cpu` when running the workflow. For other platforms, select the appropriate PyTorch 2.8.0 build. Then install the remaining packages:
+
+```bash
 python3 -m pip install -r requirements.txt
 ```
 
-The reference fitting environment used PyTorch 2.8.0 with CUDA 12.8. Install the PyTorch build for your GPU/driver before installing the remaining dependencies. CPU fitting is available with `--device cpu`. Rendering uses a CPU triangle rasterizer and FFmpeg provided by `imageio-ffmpeg`. The renderer uses Noto Sans CJK Medium when available, then falls back to DejaVu Sans or the Pillow default.
+The original fits used SciPy 1.16.1. In a separate run with SciPy 1.16.3, the video generated from the published filtered `Tripod_R_1` trial matched the archived SMPL-X MP4 byte for byte. The combined installation uses SciPy 1.14.1 to match the MuJoCo workflow. Rendering uses a CPU triangle rasterizer and FFmpeg provided by `imageio-ffmpeg`. The renderer uses Noto Sans CJK Medium when available, then falls back to DejaVu Sans or the Pillow default.
 
 Obtain the neutral **SMPL-X NPZ** from the [official SMPL-X website](https://smpl-x.is.tue.mpg.de/) under the model terms applicable to your use. Pass the file itself to `--model`. The dataset's reference model SHA-256 is `376021446ddc86e99acacd795182bbef903e61d33b76b9d8b359c2b0865bd992`. Other model releases or fitting devices can produce different motion. The package contains no licensed body-model files.
 
