@@ -26,6 +26,8 @@ source .venv/bin/activate
 python3 -m pip install -r requirements.txt
 ```
 
+For the meanings of the trial inventory and marker-gap columns, including units and row numbering, see the [inventory field guide](docs/data-inventories.md).
+
 ## Try the viewer
 
 For example, after the setup in folder **05**, run this command. Choose a grasp, hand and recording, then press **Play**. You can also start the viewer without arguments and use **Open dataset…**.
